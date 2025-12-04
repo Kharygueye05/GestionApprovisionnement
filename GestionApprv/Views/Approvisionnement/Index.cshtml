@@ -1,0 +1,69 @@
+@model IEnumerable<Models.Approvisionnement>
+
+@{
+    ViewData["Title"] = "Gestion des Approvisionnements";
+}
+
+<div class="container-fluid p-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Gestion des Approvisionnements</h2>
+        <a asp-controller="Approvisionnement" asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>Nouvel approvisionnement
+        </a>
+    </div>
+
+    <!-- Table -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Référence</th>
+                            <th>Date</th>
+                            <th>Fournisseur</th>
+                            <th>Articles</th>
+                            <th>Montant total</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var app in Model)
+                        {
+                            <tr>
+                                <td>@app.Reference</td>
+                                <td>@app.Date.ToString("dd/MM/yyyy")</td>
+                                <td>@app.Fournisseur.Nom</td>
+                                <td><span class="badge bg-info">@app.Details.Count() article(s)</span></td>
+                                <td>@app.Details.Sum(d => d.Montant).ToString("N0") FCFA</td>
+                                <td>
+                                    @if(app.Statut == "Reçu")
+                                    {
+                                        <span class="badge bg-success">Reçu</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">@app.Statut</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@app.Id" class="btn btn-sm btn-primary me-1"><i class="fas fa-eye"></i></a>
+                                    <a asp-action="Edit" asp-route-id="@app.Id" class="btn btn-sm btn-warning me-1"><i class="fas fa-edit"></i></a>
+                                    <a asp-action="Delete" asp-route-id="@app.Id" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></a>
+                                </td>
+                            </tr>
+                        }
+                        @if(!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">Aucun approvisionnement</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

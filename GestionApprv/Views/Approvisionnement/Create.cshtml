@@ -1,0 +1,176 @@
+@model Models.Approvisionnement
+@inject Services.IFournisseurService FournisseurService
+@inject Services.IArticleService ArticleService
+
+@{
+    ViewData["Title"] = "Nouvel approvisionnement";
+    var fournisseurs = FournisseurService.GetAllFournisseurs();
+    var articles = ArticleService.GetAllArticles();
+}
+
+<div class="container-fluid p-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Nouvel approvisionnement</h2>
+        <a asp-action="Index" class="btn btn-outline-primary">
+            <i class="fas fa-arrow-left me-2"></i>Retour à la liste
+        </a>
+    </div>
+
+    <form asp-action="Create" method="post">
+        <div class="row">
+            <!-- Informations générales -->
+            <div class="col-md-6">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">Informations générales</h5>
+
+                        <div class="mb-3">
+                            <label class="form-label">Date d'approvisionnement</label>
+                            <input asp-for="Date" type="date" class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Fournisseur</label>
+                            <select asp-for="FournisseurId" class="form-select" asp-items="@(new SelectList(fournisseurs, "Id", "Nom"))">
+                                <option value="">Sélectionner un fournisseur</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Référence</label>
+                            <input asp-for="Reference" class="form-control" readonly value="APP-@DateTime.Now.ToString("yyyyMMddHHmmss")"/>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Observations</label>
+                            <textarea asp-for="Observation" class="form-control" rows="5"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détails des articles -->
+            <div class="col-md-6">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4">Détails de l'approvisionnement</h5>
+
+                        <div class="mb-3">
+                            <label class="form-label">Article</label>
+                            <select class="form-select" id="articleSelect">
+                                <option value="">Sélectionner un article</option>
+                                @foreach(var a in articles)
+                                {
+                                    <option value="@a.Id" data-prix="@a.PrixUnitaire">@a.Libelle</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Quantité</label>
+                                <input type="number" id="quantite" class="form-control" min="1" value="1"/>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Prix unitaire (FCFA)</label>
+                                <input type="number" id="prixUnitaire" class="form-control" readonly/>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Montant total (FCFA)</label>
+                            <input type="number" id="montantTotal" class="form-control" readonly/>
+                        </div>
+
+                        <button type="button" class="btn btn-outline-primary" id="ajouterArticle">
+                            <i class="fas fa-plus me-2"></i>Ajouter un article
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table des articles ajoutés -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Articles ajoutés</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover" id="articlesTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Article</th>
+                                <th>Quantité</th>
+                                <th>Prix unitaire</th>
+                                <th>Montant</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <td colspan="3">Total:</td>
+                                <td id="totalGlobal">0 FCFA</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end mb-4">
+            <button type="reset" class="btn btn-outline-secondary me-2">Annuler</button>
+            <button type="submit" class="btn btn-primary">Enregistrer l'approvisionnement</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+    const articleSelect = document.getElementById('articleSelect');
+    const quantiteInput = document.getElementById('quantite');
+    const prixUnitaireInput = document.getElementById('prixUnitaire');
+    const montantTotalInput = document.getElementById('montantTotal');
+    const ajouterBtn = document.getElementById('ajouterArticle');
+    const tableBody = document.querySelector('#articlesTable tbody');
+    const totalGlobal = document.getElementById('totalGlobal');
+
+    articleSelect.addEventListener('change', () => {
+        const selected = articleSelect.selectedOptions[0];
+        prixUnitaireInput.value = selected.dataset.prix || 0;
+        calculMontantTotal();
+    });
+
+    quantiteInput.addEventListener('input', calculMontantTotal);
+
+    function calculMontantTotal() {
+        const q = parseFloat(quantiteInput.value) || 0;
+        const p = parseFloat(prixUnitaireInput.value) || 0;
+        montantTotalInput.value = q * p;
+    }
+
+    let total = 0;
+    ajouterBtn.addEventListener('click', () => {
+        const articleName = articleSelect.selectedOptions[0].text;
+        const q = parseFloat(quantiteInput.value) || 0;
+        const p = parseFloat(prixUnitaireInput.value) || 0;
+        const montant = q * p;
+        if(!articleName || q <=0) return;
+
+        total += montant;
+        tableBody.innerHTML += `<tr>
+            <td>${articleName}</td>
+            <td>${q}</td>
+            <td>${p}</td>
+            <td>${montant}</td>
+            <td><button type="button" class="btn btn-sm btn-danger" onclick="this.closest('tr').remove(); updateTotal(-${montant})"><i class="fas fa-trash"></i></button></td>
+        </tr>`;
+        updateTotal(0);
+    });
+
+    function updateTotal(val) {
+        totalGlobal.innerText = total.toLocaleString() + ' FCFA';
+    }
+</script>
+}
